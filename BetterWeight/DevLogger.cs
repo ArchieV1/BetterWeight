@@ -10,7 +10,7 @@ namespace ArchieVBetterWeight
         /// <param name="message">The message to log.</param>
         public static void DevMessage(object message)
         {
-            if (BetterWeight.DevMode)
+            if (BetterWeight.DevMode is not false)
             {
                 Log.Message(message.ToString());
             }
@@ -22,7 +22,7 @@ namespace ArchieVBetterWeight
         /// <param name="message">The message to log.</param>
         public static void DevWarning(object message)
         {
-            if (BetterWeight.DevMode)
+            if (BetterWeight.DevMode is not false)
             {
                 Log.Warning(message.ToString());
             }
@@ -34,7 +34,7 @@ namespace ArchieVBetterWeight
         /// <param name="message">The message to log.</param>
         public static void DevError(object message)
         {
-            if (BetterWeight.DevMode)
+            if (BetterWeight.DevMode is not false)
             {
                 Log.Error(message.ToString());
             }

@@ -10,49 +10,22 @@ namespace ArchieVBetterWeight
 {
     public partial class BetterWeight : Mod
     {
-        private BetterWeightSettings _settings;
-
-        /// <summary>
-        /// The instance of the BetterWeight.
-        /// </summary>
-        public static BetterWeight Instance { get; private set; }
-
-        /// <summary>
-        /// Cache for the original XML defined mass values, in case the user wants to unpatch them mid-game.
-        /// </summary>
-        private static Dictionary<string, float> MassMap { get; } =  new Dictionary<string, float>();
-
-        /// <summary>
-        /// Cache for the calculated values, including stuffed permutations.
-        /// </summary>
-        public static Dictionary<string, float> CachedMassMap { get; }= new Dictionary<string, float>();
-
-        /// <summary>
-        /// Contains all changed defs, theoretically improving performance over recalculating everything each time the mod menu is closed.
-        /// </summary>
-        private static List<ThingDef> ChangedDefs { get; } = new List<ThingDef>();
-
-        /// <summary>
-        /// Contains all stuff defs for faster recalculation.
-        /// </summary>
-        private static List<ThingDef> StuffDefs { get; } = new List<ThingDef>();
-
-        /// <summary>
-        /// List containing the old settings, to be checked against the new settings after the mod menu is closed.
-        /// </summary>
-        private static BetterWeightSettings OldSettings { get; } = new BetterWeightSettings();
-
         /// <summary>
         /// The settings of the mod.
         /// </summary>
-        internal BetterWeightSettings Settings => _settings ?? (_settings = GetSettings<BetterWeightSettings>());
+        public BetterWeightSettings Settings { get; }
 
 
         /// <summary>
         /// Gets Instance.settings.devMode.
         /// </summary>
-        public static bool DevMode => Instance._settings.DevMode;
-
+        public static bool? DevMode => Instance?.Settings.DevMode;
+        
+        /// <summary>
+        /// The instance of the BetterWeight.
+        /// </summary>
+        public static BetterWeight? Instance { get; private set; }
+        
         /// <summary>
         /// Constructor
         /// </summary>
@@ -60,19 +33,46 @@ namespace ArchieVBetterWeight
         public BetterWeight(ModContentPack content) : base(content)
         {
             Instance = this;
-            Harmony harmony = new Harmony("uk.ArchieV.projects.modding.Rimworld.BetterWeight");
+            Settings = new BetterWeightSettings();
+            Harmony harmony = new Harmony("uk.ArchieV.BetterWeight");
             harmony.PatchAll();
         }
 
         /// <summary>
+        /// Cache for the original XML defined mass values, in case the user wants to unpatch them mid-game.
+        /// </summary>
+        private static readonly Dictionary<string, float> MassMap =  new();
+
+        /// <summary>
+        /// Cache for the calculated values, including stuffed permutations.
+        /// </summary>
+        public static readonly Dictionary<string, float> CachedMassMap = new();
+
+        /// <summary>
+        /// Contains all changed defs, theoretically improving performance over recalculating everything each time the mod menu is closed.
+        /// </summary>
+        private static readonly List<ThingDef> ChangedDefs = [];
+
+        /// <summary>
+        /// Contains all stuff defs for faster recalculation.
+        /// </summary>
+        private static readonly List<ThingDef> StuffDefs = [];
+
+        /// <summary>
+        /// List containing the old settings, to be checked against the new settings after the mod menu is closed.
+        /// </summary>
+        private static readonly BetterWeightSettings OldSettings = new();
+
+        /// <summary>
         /// Calculates all of the masses.
         /// </summary>
+        /// <param name="settings"></param>
         /// <param name="firstLoad"></param>
-        public static void CalculateAllMasses(bool firstLoad)
+        public static void CalculateAllMasses(BetterWeightSettings settings, bool firstLoad)
         {
             Log.Message("BetterWeight: (Re-) Calculating all masses...");
             CachedMassMap.Clear();
-            List<ThingDef> buildings = new List<ThingDef>();
+            List<ThingDef> buildings = [];
 
             foreach (ThingDef def in DefDatabase<ThingDef>.AllDefs)
             {
@@ -84,7 +84,7 @@ namespace ArchieVBetterWeight
                         MassMap.Add(def.defName, def.BaseMass);
                     }
 
-                    if (ShouldPatch(def))
+                    if (ShouldPatch(settings, def))
                     {
                         buildings.Add(def);
                         continue;
@@ -123,12 +123,12 @@ namespace ArchieVBetterWeight
 
                         if (!CachedMassMap.ContainsKey(identifier))
                         {
-                            CachedMassMap.Add(identifier, RoundMass(CalculateMass(buildingDef, stuff.BaseMass)));
+                            CachedMassMap.Add(identifier, RoundMass(settings, CalculateMass(settings, buildingDef, stuff.BaseMass)));
                         }
                     }
                 }
 
-                PatchMass(buildingDef);
+                PatchMass(settings, buildingDef);
             }
             Log.Message("BetterWeight: Finished (re-) calculating!");
         }
@@ -177,37 +177,49 @@ namespace ArchieVBetterWeight
         /// <summary>
         /// Assigns the better mass and creates the respective stat if necessary
         /// </summary>
+        /// <param name="settings"></param>
         /// <param name="def"></param>
-        private static void PatchMass(ThingDef def)
+        private static void PatchMass(BetterWeightSettings settings, ThingDef def)
         {
-            if (SetMassValueTo(def, RoundMass(CalculateMass(def))))
+            float roundedMass = RoundMass(settings, CalculateMass(settings, def));
+            if (SetMassValueTo(def, roundedMass))
             {
-                DevMessage($"BetterWeight: Added: {def.defName}; New weight: {RoundMass(CalculateMass(def))}");
+                DevMessage($"BetterWeight: Added: {def.defName}; New weight: {roundedMass}");
                 return;
             }
             
             def.statBases.Add(new StatModifier()
             {
                 stat = StatDefOf.Mass,
-                value = RoundMass(CalculateMass(def))
+                value = roundedMass
             });
 
             DevMessage($"BetterWeight: Added new mass stat for: {def.defName}");
         }
 
-        public static void LoadOldSettingsValues()
+        public static void LoadOldSettingsValues(BetterWeightSettings settings)
         {
-            OldSettings.SetValues(Instance.Settings.DefaultEfficiency, Instance.Settings.NumberOfDpToRoundTo, Instance._settings.RoundToNearest5, Instance._settings.IgnoreStuffMass);
+            OldSettings.SetMathsValues(
+                settings.Efficiency,
+                settings.NumberOfDpToRoundTo,
+                settings.RoundToNearest5,
+                settings.IgnoreStuffMass);
         }
         
         public override void WriteSettings()
         {
             base.WriteSettings();
-            if (OldSettings.CalculationSettingsChanged(Instance.Settings))
+
+            if (Instance?.Settings is null)
             {
-                CalculateAllMasses(false);
+                return;
+            }
+            
+            if (OldSettings.CalculationMathsSettingsChanged(Instance.Settings))
+            {
+                CalculateAllMasses(Instance.Settings, false);
                 ChangedDefs.Clear();
-                LoadOldSettingsValues();
+                LoadOldSettingsValues(Instance.Settings);
                 return;
             }
             // Recalculate the buildings that have been changed, but only if none of the other settings were touched
@@ -223,21 +235,21 @@ namespace ArchieVBetterWeight
                         foreach (ThingDef stuffDef in CalculatePermutations(def))
                         {
                             string identifier = def.defName + stuffDef.defName;
-                            if (ShouldPatch(def) && !CachedMassMap.ContainsKey(identifier))
+                            if (ShouldPatch(Settings, def) && !CachedMassMap.ContainsKey(identifier))
                             {
-                                CachedMassMap.Add(identifier, RoundMass(CalculateMass(def, stuffDef.BaseMass)));
+                                CachedMassMap.Add(identifier, RoundMass(Settings, CalculateMass(Settings, def, stuffDef.BaseMass)));
                             }
                             
-                            if (!ShouldPatch(def))
+                            if (!ShouldPatch(Settings, def))
                             {
                                 CachedMassMap.Remove(identifier);
                             }
                         }
                     }
 
-                    if (ShouldPatch(def))
+                    if (ShouldPatch(Settings, def))
                     {
-                        PatchMass(def);
+                        PatchMass(Settings, def);
                         continue;
                     }
 
@@ -252,24 +264,25 @@ namespace ArchieVBetterWeight
             }
             ChangedDefs.Clear();
         }
-        
+
         /// <summary>
         /// Round the mass based on the settings above
         /// </summary>
+        /// <param name="settings"></param>
         /// <param name="initMass">Initial mass before rounding</param>
         /// <returns></returns>
-        private static float RoundMass(float initMass)
+        private static float RoundMass(BetterWeightSettings settings, float initMass)
         {
             float newMass;
 
-            if (Instance.Settings.RoundToNearest5)
+            if (settings.RoundToNearest5)
             {
-                newMass = (float)Math.Round(initMass * 5f, Instance.Settings.NumberOfDpToRoundTo, MidpointRounding.AwayFromZero) / 5f;
-                newMass = (float)Math.Round(newMass, Instance.Settings.NumberOfDpToRoundTo);
+                newMass = (float)Math.Round(initMass * 5f, settings.NumberOfDpToRoundTo, MidpointRounding.AwayFromZero) / 5f;
+                newMass = (float)Math.Round(newMass, settings.NumberOfDpToRoundTo);
             }
             else
             {
-                newMass = (float)Math.Round(initMass, Instance.Settings.NumberOfDpToRoundTo, MidpointRounding.AwayFromZero);
+                newMass = (float)Math.Round(initMass, settings.NumberOfDpToRoundTo, MidpointRounding.AwayFromZero);
             }
 
             return newMass;
@@ -278,10 +291,11 @@ namespace ArchieVBetterWeight
         /// <summary>
         /// Calculate mass recursively. NO ROUNDING IS DONE HERE
         /// </summary>
+        /// <param name="settings"></param>
         /// <param name="thing">The thing to have its new value calculated</param>
         /// <param name="stuffMass">The weight of the stuff</param>
         /// <returns>The (new) mass of the passed value</returns>
-        private static float CalculateMass(ThingDef thing, float? stuffMass = null)
+        private static float CalculateMass(BetterWeightSettings settings, ThingDef thing, float? stuffMass = null)
         {
             DevWarning("Started CalculateMass");
             DevMessage($"Now calculating mass for: {thing.defName} using stuffMass: {stuffMass}");
@@ -303,7 +317,7 @@ namespace ArchieVBetterWeight
             if (thing.costList.NullOrEmpty())
             {
                 DevMessage($"Could not find any additional ingredients for {thing.defName}");
-                return mass == 0F ? 1F : mass * Instance._settings.DefaultEfficiency / 100;
+                return mass == 0F ? 1f : mass * settings.Efficiency / 100;
             }
 
             foreach (ThingDefCountClass part in thing.costList)
@@ -311,19 +325,20 @@ namespace ArchieVBetterWeight
                 mass += part.thingDef.BaseMass * part.count;
             }
 
-            DevMessage($"Calculated mass for: {thing.defName} using stuffMass: {stuffMass} is {mass * Instance._settings.DefaultEfficiency / 100}");
-            return mass == 0F ? 1F : mass * Instance._settings.DefaultEfficiency * 0.01F;
+            DevMessage($"Calculated mass for: {thing.defName} using stuffMass: {stuffMass} is {mass * settings.Efficiency / 100}");
+            return mass == 0F ? 1f : mass * settings.Efficiency * 0.01f;
         }
 
 
         /// <summary>
         /// If passed value is in listToPatch it should be patched with new weight.
         /// </summary>
+        /// <param name="settings"></param>
         /// <param name="thing">The thing to be checked if it needs patching</param>
         /// <returns>true if it should be patched</returns>
-        private static bool ShouldPatch(ThingDef thing)
+        private static bool ShouldPatch(BetterWeightSettings settings, ThingDef thing)
         {
-            return Instance.Settings.ToPatch.Contains(thing);
+            return settings.ToPatch.Contains(thing);
         }
     }
 }

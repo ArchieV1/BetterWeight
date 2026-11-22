@@ -8,16 +8,19 @@
     <Description>A Rimworld mod that makes weight better</Description>
     <Company>ArchieV</Company>
     <Product>BetterWeight</Product>
-    <Copyright>Copyright ©  2020</Copyright>
-    <AssemblyVersion>2.1.8</AssemblyVersion>
+    <Copyright>Copyright ©  2026</Copyright>
+    <AssemblyVersion>2.1.9</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
+    <Nullable>enable</Nullable>
+    <Version>2.1.9</Version>
+    <PackageProjectUrl>https://github.com/ArchieV1/BetterWeight</PackageProjectUrl>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <OutputPath>..\..\..\..\Downloads\</OutputPath>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DocumentationFile>
     </DocumentationFile>
-    <LangVersion>7.2</LangVersion>
+    <LangVersion>14</LangVersion>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <OutputPath>Resources\Mods\BetterWeight\Assemblies\</OutputPath>

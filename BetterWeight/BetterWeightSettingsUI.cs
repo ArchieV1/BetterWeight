@@ -14,8 +14,8 @@ namespace ArchieVBetterWeight
         // Control the scroll bars and which is currently selected
         private Vector2 _scrollPositionLeft;
         private Vector2 _scrollPositionRight;
-        private List<ThingDef> _leftSelected = new List<ThingDef>();
-        private List<ThingDef> _rightSelected = new List<ThingDef>();
+        private List<ThingDef> _leftSelected = [];
+        private List<ThingDef> _rightSelected = [];
 
         /// <summary>
         /// The GUI settings page
@@ -23,8 +23,10 @@ namespace ArchieVBetterWeight
         /// <param name="inRect"></param>
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            if (Instance?.Settings is null) return;
+            
             // Sort the lists alphabetically
-            SortListNotToPatchListToPatch();
+            SortListNotToPatchListToPatch(Instance.Settings);
 
             base.DoSettingsWindowContents(inRect: inRect);
 
@@ -36,7 +38,6 @@ namespace ArchieVBetterWeight
 
             Rect leftSide = mainRect.LeftPart(0.46f);
             Rect rightSide = mainRect.RightPart(0.46f);
-
 
             // ----------------------------------------------------------------------------------------------------------------
             //                                              Dev Options
@@ -139,7 +140,7 @@ namespace ArchieVBetterWeight
             // Moving from NotToPatch to ToPatch (Left side to right side)
             if (Widgets.ButtonImage(
                 butRect: mainRect.BottomPart(pct: 0.6f).TopPart(pct: 0.1f).RightPart(pct: 0.525f)
-                    .LeftPart(pct: 0.1f).RightPart(0.5f), tex: TexUI.ArrowTexRight) && _leftSelected != null)
+                    .LeftPart(pct: 0.1f).RightPart(0.5f), tex: TexUI.ArrowTexRight))
             {
                 // Add and remove them from correct lists
                 foreach (ThingDef thing in _leftSelected)
@@ -154,7 +155,7 @@ namespace ArchieVBetterWeight
             // Moving from ToPatch to NotToPatch (Right side to left side)
             if (Widgets.ButtonImage(
                 butRect: mainRect.BottomPart(pct: 0.6f).TopPart(pct: 0.1f).RightPart(pct: 0.525f)
-                    .LeftPart(pct: 0.1f).LeftPart(0.5f), tex: TexUI.ArrowTexLeft) && _rightSelected != null)
+                    .LeftPart(pct: 0.1f).LeftPart(0.5f), tex: TexUI.ArrowTexLeft))
             {
                 foreach (ThingDef thing in _rightSelected)
                 {
@@ -169,8 +170,8 @@ namespace ArchieVBetterWeight
             Rect resetButton = mainRect.BottomPart(pct: 0.7f).TopPart(pct: 0.1f).RightPart(pct: 0.525f).LeftPart(0.1f);
             if (Widgets.ButtonText(resetButton, "Reset"))
             {
-                SetListsToDefault();
-                CalculateAllMasses(false);
+                SetListsToDefault(Instance.Settings);
+                CalculateAllMasses(Instance.Settings, false);
                 base.DoSettingsWindowContents(inRect);
             }
             if (Mouse.IsOver(resetButton))
@@ -229,12 +230,12 @@ namespace ArchieVBetterWeight
                     "BetterWeight = Sum of all components × Efficiency");
             }
 
-            Instance.Settings.DefaultEfficiency = Widgets.HorizontalSlider(efficiencySlider,
-                Instance.Settings.DefaultEfficiency,
+            Instance.Settings.Efficiency = Widgets.HorizontalSlider(efficiencySlider,
+                Instance.Settings.Efficiency,
                 5, 
                 300,
                 false, 
-                Instance.Settings.DefaultEfficiency.ToString(),
+                Instance.Settings.Efficiency.ToString(),
                 "5",
                 "300",
                 5);
@@ -248,7 +249,7 @@ namespace ArchieVBetterWeight
             }
             if (Widgets.ButtonText(resetExtraButton, "Reset other settings"))
             {
-                ResetOtherSettings();
+                Instance.Settings.SetDefaultMathsValues();
             }
             #endregion
 
@@ -274,92 +275,44 @@ namespace ArchieVBetterWeight
         /// <summary>
         /// Set ToPatch and NotToPatch to their default lists from the lists that are generated at game start
         /// </summary>
-        private static void SetListsToDefault()
+        private static void SetListsToDefault(BetterWeightSettings settings)
         {
-            Instance.Settings.ToPatch = Instance.Settings.DefaultToPatch;
-            Instance.Settings.NotToPatch = Instance.Settings.DefaultNotToPatch;
+            settings.ToPatch = settings.DefaultToPatch;
+            settings.NotToPatch = settings.DefaultNotToPatch;
         }
 
         /// <summary>
         /// Generate DefaultToPatch and DefaultNotToPatch for the settings menu
         /// </summary>
-        private static void GenerateDefaultLists()
+        private static void GenerateDefaultLists(BetterWeightSettings settings)
         {
-            Instance.Settings.DefaultToPatch = GenerateDefaultListToPatch();
-            Instance.Settings.DefaultNotToPatch = GenerateDefaultListToNotPatch();
+            settings.DefaultToPatch = GenerateDefaultListToPatch();
+            settings.DefaultNotToPatch = GenerateDefaultListToNotPatch();
         }
 
         /// <summary>
         /// Sort ToPatch and NotToPatch alphabetically
         /// </summary>
-        private static void SortListNotToPatchListToPatch()
+        private static void SortListNotToPatchListToPatch(BetterWeightSettings settings)
         {
-            // Order the lists by name if they have any stuff in the lists
-            if (!Instance.Settings.NotToPatch.NullOrEmpty())
-            {
-                Instance.Settings.NotToPatch = Instance.Settings.NotToPatch.OrderBy(keySelector: kS => kS.defName).ToList();
-            }
-
-            if (!Instance.Settings.ToPatch.NullOrEmpty())
-            {
-                Instance.Settings.ToPatch = Instance.Settings.ToPatch.OrderBy(keySelector: kS => kS.defName).ToList();
-            }
-        }
-
-        /// <summary>
-        /// Reset all settings to default
-        /// </summary>
-        public static void ResetSettings()
-        {
-            ResetOtherSettings();
-            SetListsToDefault();
-        }
-
-        /// <summary>
-        /// Reset default defaultEfficiency, roundToNearest5 and numberOfDPToRoundTo
-        /// </summary>
-        private static void ResetOtherSettings()
-        {
-            Instance.Settings.DefaultEfficiency = 65f;
-            Instance.Settings.RoundToNearest5 = true;
-            Instance.Settings.NumberOfDpToRoundTo = 0;
-            Instance.Settings.IgnoreStuffMass = false;
+            settings.NotToPatch = settings.NotToPatch.OrderBy(keySelector: kS => kS.defName).ToList();
+            settings.ToPatch = settings.ToPatch.OrderBy(keySelector: kS => kS.defName).ToList();
         }
 
         /// <summary>
         /// If settings are null for some reason (First install the lists will be blank) then set them
         /// </summary>
-        public static void SetDefaultSettingsIfNeeded()
+        public static void SetDefaultSettingsIfNeeded(BetterWeightSettings settings)
         {
             DevWarning("SetDefaultSettingsIfNeeded");
 
             // Generate the default lists every time to make sure they are correct and save them for the settings menu
-            GenerateDefaultLists();
+            GenerateDefaultLists(settings);
 
             // If just one is blank that could just be config. If both are blank there's an issue
-            if (Instance.Settings.NotToPatch.NullOrEmpty() && Instance.Settings.ToPatch.NullOrEmpty())
+            if (settings.NotToPatch.NullOrEmpty() && settings.ToPatch.NullOrEmpty())
             {
-                SetListsToDefault();
-            }
-            
-            if (Instance.Settings.DefaultEfficiency.Equals(0))
-            {
-                Instance.Settings.DefaultEfficiency = 65f;
-            }
-            
-            if (Instance.Settings.RoundToNearest5.Equals(null))
-            {
-                Instance.Settings.RoundToNearest5 = true;
-            }
-
-            if (Instance.Settings.NumberOfDpToRoundTo.Equals(null))
-            {
-                Instance.Settings.NumberOfDpToRoundTo = 0;
-            }
-
-            if (Instance.Settings.IgnoreStuffMass.Equals(null))
-            {
-                Instance.Settings.IgnoreStuffMass = false;   
+                SetListsToDefault(settings);
             }
         }
 
