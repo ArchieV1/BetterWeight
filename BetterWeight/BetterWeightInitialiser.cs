@@ -1,5 +1,6 @@
 ﻿using System;
 using Verse;
+using static ArchieVBetterWeight.DevLogger;
 
 namespace ArchieVBetterWeight
 {
@@ -11,26 +12,23 @@ namespace ArchieVBetterWeight
     {
         static BetterWeightInitialiser()
         {
-            if (BetterWeight.Instance.Settings.DevMode)
-            {
-                Log.Warning("StaticClass");
-                LogAllBuildings();
-            }
+            DevWarning("StaticClass");
+            LogAllBuildings();
 
             BetterWeight.SetDefaultSettingsIfNeeded();
 
             try
             {
-                Log.Message($"{DateTime.Now:HH:mm:ss tt} Loading BetterWeight...");
+                DevMessage($"{DateTime.Now:HH:mm:ss tt} Loading BetterWeight...");
                 BetterWeight.LoadOldSettingsValues();
                 BetterWeight.CalculateAllMasses(true);
-                Log.Message($"{DateTime.Now:HH:mm:ss tt} Finished loading BetterWeight");
+                DevMessage($"{DateTime.Now:HH:mm:ss tt} Finished loading BetterWeight");
             }
             catch (Exception e)
             {
-                Log.Error(e.ToString());
-                Log.Error("Failed to load BetterWeight.");
-                Log.Error("Please leave a bug report at https://github.com/ArchieV1/BetterWeight");
+                DevError(e.ToString());
+                DevError("Failed to load BetterWeight.");
+                DevError("Please leave a bug report at https://github.com/ArchieV1/BetterWeight or the steam workshop page");
             }
         }
 
@@ -44,7 +42,7 @@ namespace ArchieVBetterWeight
                 ThingDef thing = DefDatabase<ThingDef>.AllDefsListForReading[i];
                 if (thing.category == ThingCategory.Building && !thing.defName.Contains("Frame"))
                 {
-                    Log.Message(thing.defName);
+                    DevMessage(thing.defName);
                 }
             }
         }

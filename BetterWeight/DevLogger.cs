@@ -12,7 +12,7 @@ namespace ArchieVBetterWeight
         {
             if (BetterWeight.DevMode)
             {
-                DevMessage(message);
+                Log.Message(message.ToString());
             }
         }
 

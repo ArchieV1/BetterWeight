@@ -11,13 +11,7 @@ namespace ArchieVBetterWeight
     public partial class BetterWeight
     {
         #region SettingsMenu
-        /// ---------------------------------------------------------------------------------------------------------------------
-        ///                                             Settings menu
-        /// ---------------------------------------------------------------------------------------------------------------------
-
-
         // Control the scroll bars and which is currently selected
-        // Outside of the func so they're remembered
         private Vector2 _scrollPositionLeft;
         private Vector2 _scrollPositionRight;
         private List<ThingDef> _leftSelected = new List<ThingDef>();

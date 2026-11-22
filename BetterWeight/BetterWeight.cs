@@ -20,36 +20,32 @@ namespace ArchieVBetterWeight
         /// <summary>
         /// Cache for the original XML defined mass values, in case the user wants to unpatch them mid-game.
         /// </summary>
-        private static Dictionary<string, float> MassMap { get; set; } =  new Dictionary<string, float>();
+        private static Dictionary<string, float> MassMap { get; } =  new Dictionary<string, float>();
 
         /// <summary>
         /// Cache for the calculated values, including stuffed permutations.
         /// </summary>
-        public static Dictionary<string, float> CachedMassMap { get; set; }= new Dictionary<string, float>();
+        public static Dictionary<string, float> CachedMassMap { get; }= new Dictionary<string, float>();
 
         /// <summary>
         /// Contains all changed defs, theoretically improving performance over recalculating everything each time the mod menu is closed.
         /// </summary>
-        private static List<ThingDef> ChangedDefs { get; set; } = new List<ThingDef>();
+        private static List<ThingDef> ChangedDefs { get; } = new List<ThingDef>();
 
         /// <summary>
         /// Contains all stuff defs for faster recalculation.
         /// </summary>
-        private static List<ThingDef> StuffDefs { get; set; } = new List<ThingDef>();
+        private static List<ThingDef> StuffDefs { get; } = new List<ThingDef>();
 
         /// <summary>
         /// List containing the old settings, to be checked against the new settings after the mod menu is closed.
         /// </summary>
-        private static BetterWeightSettings OldSettings { get; set; } = new BetterWeightSettings();
+        private static BetterWeightSettings OldSettings { get; } = new BetterWeightSettings();
 
         /// <summary>
         /// The settings of the mod.
         /// </summary>
-        internal BetterWeightSettings Settings
-        {
-            get => _settings ?? (_settings = GetSettings<BetterWeightSettings>());
-            set => _settings = value;
-        }
+        internal BetterWeightSettings Settings => _settings ?? (_settings = GetSettings<BetterWeightSettings>());
 
 
         /// <summary>
@@ -227,8 +223,15 @@ namespace ArchieVBetterWeight
                         foreach (ThingDef stuffDef in CalculatePermutations(def))
                         {
                             string identifier = def.defName + stuffDef.defName;
-                            if (ShouldPatch(def) && !CachedMassMap.ContainsKey(identifier)) CachedMassMap.Add(identifier, RoundMass(CalculateMass(def, stuffDef.BaseMass)));
-                            if (!ShouldPatch(def) && CachedMassMap.ContainsKey(identifier)) CachedMassMap.Remove(identifier);
+                            if (ShouldPatch(def) && !CachedMassMap.ContainsKey(identifier))
+                            {
+                                CachedMassMap.Add(identifier, RoundMass(CalculateMass(def, stuffDef.BaseMass)));
+                            }
+                            
+                            if (!ShouldPatch(def))
+                            {
+                                CachedMassMap.Remove(identifier);
+                            }
                         }
                     }
 
@@ -250,7 +253,6 @@ namespace ArchieVBetterWeight
             ChangedDefs.Clear();
         }
         
-        #region PatchFunctions
         /// <summary>
         /// Round the mass based on the settings above
         /// </summary>
@@ -323,6 +325,5 @@ namespace ArchieVBetterWeight
         {
             return Instance.Settings.ToPatch.Contains(thing);
         }
-        #endregion
     }
 }
