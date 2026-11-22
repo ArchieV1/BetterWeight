@@ -7,9 +7,9 @@ namespace ArchieVBetterWeight
     /// Exists just to use this constructor annotation.
     /// </summary>
     [StaticConstructorOnStartup]
-    class BetterWeightStatic
+    class BetterWeightInitialiser
     {
-        static BetterWeightStatic()
+        static BetterWeightInitialiser()
         {
             if (BetterWeight.Instance.Settings.DevMode)
             {
@@ -22,7 +22,7 @@ namespace ArchieVBetterWeight
             try
             {
                 Log.Message($"{DateTime.Now:HH:mm:ss tt} Loading BetterWeight...");
-                BetterWeight.RefreshSettings();
+                BetterWeight.LoadOldSettingsValues();
                 BetterWeight.CalculateAllMasses(true);
                 Log.Message($"{DateTime.Now:HH:mm:ss tt} Finished loading BetterWeight");
             }

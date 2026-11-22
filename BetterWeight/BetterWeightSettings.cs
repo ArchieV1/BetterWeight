@@ -22,10 +22,12 @@ namespace ArchieVBetterWeight
         /// </summary>
         public bool RoundToNearest5;
 
+        public bool IgnoreStuffMass;
+
         /// <summary>
         /// Number of decimal place to round values to.
         /// </summary>
-        public int NumberOfDPToRoundTo;
+        public int NumberOfDpToRoundTo;
 
         /// <summary>
         /// Percentage multiplier to multiply total mass of buildings by between 0F and 1F.
@@ -47,8 +49,26 @@ namespace ArchieVBetterWeight
         /// </summary>
         public List<ThingDef> DefaultNotToPatch { get; set; } = new List<ThingDef>();
 
+        public bool CalculationSettingsChanged(BetterWeightSettings settings)
+        {
+            return !(
+                this.DefaultEfficiency.Equals(settings.DefaultEfficiency) &&
+                this.NumberOfDpToRoundTo.Equals(settings.NumberOfDpToRoundTo) &&
+                this.RoundToNearest5.Equals(settings.RoundToNearest5) &&
+                this.IgnoreStuffMass.Equals(settings.IgnoreStuffMass)
+            );
+        }
+
+        public void SetValues(float defaultEfficiency, int numberOfDpToRoundTo, bool roundToNearest5, bool ignoreStuffMass)
+        {
+            this.DefaultEfficiency = defaultEfficiency;
+            this.NumberOfDpToRoundTo = numberOfDpToRoundTo;
+            this.RoundToNearest5 = roundToNearest5;
+            this.IgnoreStuffMass = ignoreStuffMass;
+        }
+        
         /// <summary>
-        /// Make the settings accessable
+        /// Make the settings accessible
         /// </summary>
         public override void ExposeData()
         {
@@ -56,8 +76,9 @@ namespace ArchieVBetterWeight
 
             // Reference settings to val in settings with default values
             Scribe_Values.Look(ref RoundToNearest5, "BetterWeight_roundToNearest5", true);
-            Scribe_Values.Look(ref NumberOfDPToRoundTo, "BetterWeight_numberOfDPToRoundTo", 0);
+            Scribe_Values.Look(ref NumberOfDpToRoundTo, "BetterWeight_numberOfDPToRoundTo", 0);
             Scribe_Values.Look(ref DefaultEfficiency, "BetterWeight_defaultEfficiency", 65f);
+            Scribe_Values.Look(ref IgnoreStuffMass, "BetterWeight_ignoreStuffMass", false);
 
             Scribe_Values.Look(ref DevMode, "BetterWeight_devMode", false);
 
