@@ -5,7 +5,7 @@ A Rimworld mod that makes weight *better*
 * Adds weights to all buildings that don't normally have them (Balances Minify Everything)
 * Calculates weights for all buildings for all mods by using the weights of their components
 * Option to determine how "efficiently" the buildings are made (Percentage mass lost to make the building as no construction is 100% efficient).
-* Configurable settings menu for efficiency and rounding (Based on batteries the default should be a 55% efficiency)
+* Configurable settings menu for efficiency and rounding (Based on batteries the default should be a 65% efficiency)
 * Made it work for doors and other buildings that can have multiple building materials (Assumes other materials weigh 1.00kg)
 
 ## Planned Features
@@ -23,7 +23,7 @@ Recommends:
 * [Minify Everything](https://github.com/erdelf/MinifyEverything) to make use of the mod. Other similar mods also work
 
 ## Compatibility
-Tested to work on rimworld version 1.1, 1.2, 1.3, 1.4, 1.5, 1.6  
+Tested to work on rimworld version 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7  
 1.0 is supported in previous versions but not the current build  
 All DLC should be supported though I have only tested on Ideology/Royalty  
 

@@ -1,110 +1,115 @@
 ﻿using System.Collections.Generic;
 using Verse;
-using System.Linq;
 
-namespace ArchieVBetterWeight
+namespace ArchieVBetterWeight;
+
+public class BetterWeightSettings : ModSettings
 {
-    [StaticConstructorOnStartup]
-    public class BetterWeightSettings : ModSettings
+    /// <summary>
+    /// List of Buildings to patch.
+    /// </summary>
+    public List<string> ToPatch = [];
+
+    /// <summary>
+    /// List of Buildings not to patch.
+    /// </summary>
+    public List<string> NotToPatch = [];
+
+    // Cannot be Properties as need direct access for writing/reading settings to/from files
+    public bool RoundToNearest5 = BetterWeightDefaults.RoundToNearest5;
+    public bool IgnoreStuffMass = BetterWeightDefaults.IgnoreStuffMass;
+    public int NumberOfDpToRoundTo = BetterWeightDefaults.NumberOfDpToRoundTo;
+    public float Efficiency = BetterWeightDefaults.Efficiency;
+    public bool DevMode = BetterWeightDefaults.DevMode;
+    
+    /// <summary>
+    /// Set ToPatch and NotToPatch to their default lists from the lists that are generated at game start
+    /// </summary>
+    public void SetListsToDefault()
     {
-        /// <summary>
-        /// List of Buildings to patch.
-        /// </summary>
-        public List<ThingDef> ToPatch { get; set; } = [];
-
-        /// <summary>
-        /// List of Buildings not to patch.
-        /// </summary>
-        public List<ThingDef> NotToPatch { get; set; } = [];
-
-        // Cannot be Properties as need direct access for writing settings to files
-        public bool RoundToNearest5;
-        public bool IgnoreStuffMass;
-        public int NumberOfDpToRoundTo;
-        public float Efficiency;
-        public bool DevMode;
+        this.ToPatch = new (BetterWeightDefaultLists.DefaultToPatch);
+        this.NotToPatch = new (BetterWeightDefaultLists.DefaultNotToPatch);
         
-        // Default settings values
-        private static float EfficiencyDefault => 65f;
-        private static int NumberOfDpToRoundToDefault => 0;
-        private static bool IgnoreStuffMassDefault => true;
-        private static bool RoundToNearest5Default => true;
-        private static bool DevModeDefault => false;
-
-        /// <summary>
-        /// List of things to patch by default.
-        /// </summary>
-        public List<ThingDef> DefaultToPatch { get; set; } = [];
-
-        /// <summary>
-        /// List of things not to patch by default.
-        /// </summary>
-        public List<ThingDef> DefaultNotToPatch { get; set; } = [];
-
-        public bool CalculationMathsSettingsChanged(BetterWeightSettings other)
-        {
-            return !(
-                this.Efficiency.Equals(other.Efficiency) &&
-                this.NumberOfDpToRoundTo.Equals(other.NumberOfDpToRoundTo) &&
-                this.RoundToNearest5.Equals(other.RoundToNearest5) &&
-                this.IgnoreStuffMass.Equals(other.IgnoreStuffMass)
-            );
-        }
-
-        public void SetMathsValues(float defaultEfficiency, int numberOfDpToRoundTo, bool roundToNearest5, bool ignoreStuffMass)
-        {
-            this.Efficiency = defaultEfficiency;
-            this.NumberOfDpToRoundTo = numberOfDpToRoundTo;
-            this.RoundToNearest5 = roundToNearest5;
-            this.IgnoreStuffMass = ignoreStuffMass;
-        }
-
-        public void SetDefaultMathsValues()
-        {
-            this.SetMathsValues(EfficiencyDefault,  NumberOfDpToRoundTo, RoundToNearest5, IgnoreStuffMassDefault);
-        }
+        BetterWeight.SortThingDefs(this.ToPatch);
+        BetterWeight.SortThingDefs(this.NotToPatch);
+    }
+    
+    public void EnsureInitialised()
+    {
+        this.ExposeData();
         
-        /// <summary>
-        /// Make the settings accessible
-        /// </summary>
-        public override void ExposeData()
+        if (this.ToPatch.Count == 0 && this.NotToPatch.Count == 0)
         {
-            base.ExposeData();
-
-            // Reference settings to val in settings with default values
-            Scribe_Values.Look(ref RoundToNearest5, "BetterWeight_roundToNearest5", RoundToNearest5Default);
-            Scribe_Values.Look(ref NumberOfDpToRoundTo, "BetterWeight_numberOfDPToRoundTo", NumberOfDpToRoundToDefault);
-            // Name has changed but do not want to break old settings pages with 1.7 update
-            Scribe_Values.Look(ref Efficiency, "BetterWeight_defaultEfficiency", EfficiencyDefault);
-            Scribe_Values.Look(ref IgnoreStuffMass, "BetterWeight_ignoreStuffMass", IgnoreStuffMassDefault);
-            Scribe_Values.Look(ref DevMode, "BetterWeight_devMode", DevModeDefault);
-
-            // Do it with ToPatch
-            // Create list of strings from ToPatch and if that is blank then create blanks list.
-            // Then ref to the settings file
-            // Then turn list of strings back into list of ThingDefs by getting the ThingDefs from the DefDatabase using their names
-            // The default must be blank as the defs haven't been loaded yet to make a default list
-            List<string> toPatchStrings = ToPatch.Select(selector: thing => thing.defName).ToList();
-            Scribe_Collections.Look(list: ref toPatchStrings, label: "ToPatch");
-            ToPatch = toPatchStrings.Select(selector: DefDatabase<ThingDef>.GetNamedSilentFail).Where(td => td != null).ToList();
-
-            // Same with NotToPatch
-            // The default must be blank as the defs haven't been loaded yet to make a default list
-            List<string> notToPatchStrings = NotToPatch.Select(selector: td => td.defName).ToList();
-            Scribe_Collections.Look(list: ref notToPatchStrings, label: "NotToPatch");
-            NotToPatch = notToPatchStrings.Select(selector: DefDatabase<ThingDef>.GetNamedSilentFail).Where(td => td != null).ToList();
-
-            // Same with DefaultToPatch
-            // The default must be blank as the defs haven't been loaded yet to make a default list
-            List<string> defaultToPatchStrings = DefaultToPatch.Select(selector: td => td.defName).ToList();
-            Scribe_Collections.Look(list: ref defaultToPatchStrings, label: "DefaultToPatch");
-            DefaultToPatch = defaultToPatchStrings.Select(selector: DefDatabase<ThingDef>.GetNamedSilentFail).Where(td => td != null).ToList();
-
-            // Same with DefaultNotToPatch
-            // The default must be blank as the defs haven't been loaded yet to make a default list
-            List<string> defaultNotToPatchStrings = DefaultNotToPatch.Select(selector: td => td.defName).ToList();
-            Scribe_Collections.Look(list: ref defaultNotToPatchStrings, label: "DefaultNotToPatch");
-            DefaultNotToPatch = defaultNotToPatchStrings.Select(selector: DefDatabase<ThingDef>.GetNamedSilentFail).Where(td => td != null).ToList();
+            this.SetListsToDefault();
         }
+    }
+
+    private bool CompareMathsSettings(float efficiency, int numberOfDpToRoundTo, bool roundToNearest5,
+        bool ignoreStuffMass)
+    {
+        return !(
+            this.Efficiency.Equals(efficiency) &&
+            this.NumberOfDpToRoundTo.Equals(numberOfDpToRoundTo) &&
+            this.RoundToNearest5.Equals(roundToNearest5) &&
+            this.IgnoreStuffMass.Equals(ignoreStuffMass)
+        );
+    }
+    
+    public bool CalculationMathsSettingsChanged(BetterWeightSettings other)
+    {
+        return this.CompareMathsSettings(other.Efficiency, other.NumberOfDpToRoundTo, other.RoundToNearest5, other.IgnoreStuffMass);
+    }
+
+    private void SetMathsValues(float defaultEfficiency, int numberOfDpToRoundTo, bool roundToNearest5, bool ignoreStuffMass)
+    {
+        this.Efficiency = defaultEfficiency;
+        this.NumberOfDpToRoundTo = numberOfDpToRoundTo;
+        this.RoundToNearest5 = roundToNearest5;
+        this.IgnoreStuffMass = ignoreStuffMass;
+    }
+
+    public void SetDefaultMathsValues()
+    {
+        this.SetMathsValues(
+            BetterWeightDefaults.Efficiency,
+            BetterWeightDefaults.NumberOfDpToRoundTo,
+            BetterWeightDefaults.RoundToNearest5,
+            BetterWeightDefaults.IgnoreStuffMass);
+    }
+    
+    /// <summary>
+    /// Read/Save settings values to/from disk
+    /// </summary>
+    public override void ExposeData()
+    {
+        Log.Message($"BetterWeightSettings: Efficiency = {this.Efficiency}");
+        // DO NOT REFERENCE `BetterWeightDefaultLists` HERE
+        // It will cause a "Chicken-Egg" problem with loading
+        
+        Scribe_Values.Look(ref this.RoundToNearest5, "BetterWeight_roundToNearest5", BetterWeightDefaults.RoundToNearest5);
+        Scribe_Values.Look(ref this.NumberOfDpToRoundTo, "BetterWeight_numberOfDPToRoundTo", BetterWeightDefaults.NumberOfDpToRoundTo);
+        Scribe_Values.Look(ref this.Efficiency, "BetterWeight_efficiency", BetterWeightDefaults.Efficiency);
+        Scribe_Values.Look(ref this.IgnoreStuffMass, "BetterWeight_ignoreStuffMass", BetterWeightDefaults.IgnoreStuffMass);
+        
+        Scribe_Values.Look(ref this.DevMode, "BetterWeight_devMode", BetterWeightDefaults.DevMode);
+        
+        // Lists will never come out as `null`. Always as `[]` if no key
+        Scribe_Collections.Look(ref this.ToPatch, "BetterWeight_toPatch");
+        Scribe_Collections.Look(ref this.NotToPatch, "BetterWeight_notToPatch");
+        
+        base.ExposeData();
+    }
+    
+    public override string ToString()
+    {
+        return $"--BetterWeightSettings--" + 
+               $"RoundToNearest5: {this.RoundToNearest5}\n" +
+               $"NumberOfDpToRoundTo: {this.NumberOfDpToRoundTo}\n" +
+               $"Efficiency: {this.Efficiency}\n" +
+               $"IgnoreStuffMass: {this.IgnoreStuffMass}\n" +
+               $"DevMode: {this.DevMode}\n" +
+               $"--Lists--\n" +
+               $"ToPatch: {this.ToPatch.Count}\n" +
+               $"NotToPatch: {this.NotToPatch.Count}";
     }
 }
